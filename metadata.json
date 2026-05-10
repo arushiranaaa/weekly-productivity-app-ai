@@ -1,0 +1,6 @@
+{
+  "name": "FlowState",
+  "description": "An AI-first weekly productivity app designed to solve executive dysfunction through liquid scheduling, multimodal capture, and empathetic AI support.",
+  "requestFramePermissions": ["camera", "microphone"],
+  "majorCapabilities": []
+}

@@ -1,0 +1,60 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile and energy state",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "currentEnergy": { "type": "string", "enum": ["Low", "Medium", "High"] },
+        "onboardingComplete": { "type": "boolean" }
+      },
+      "required": ["uid", "currentEnergy"]
+    },
+    "Task": {
+      "title": "Task",
+      "description": "A productivity task with energy and vibe context",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "energyLevel": { "type": "string", "enum": ["Low", "Medium", "High"] },
+        "status": { "type": "string", "enum": ["todo", "done"] },
+        "scheduledAt": { "type": "string", "format": "date-time" },
+        "durationMinutes": { "type": "number" },
+        "autoDraft": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "vibe": { "type": "string" }
+      },
+      "required": ["userId", "title", "energyLevel", "status"]
+    },
+    "WeeklyNarrative": {
+      "title": "Weekly Narrative",
+      "description": "AI generated summary of the week",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "weekStartDate": { "type": "string", "format": "date" },
+        "content": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      }
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profile data"
+    },
+    "/users/{userId}/tasks/{taskId}": {
+      "schema": "Task",
+      "description": "User tasks"
+    },
+    "/users/{userId}/narratives/{narrativeId}": {
+      "schema": "WeeklyNarrative",
+      "description": "Weekly summaries"
+    }
+  }
+}

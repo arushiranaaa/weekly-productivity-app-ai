@@ -1,0 +1,90 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- USER PROFILE RULES ---
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidUser(incoming());
+      allow update: if isOwner(userId) && isValidUser(incoming()) && (
+        // Action: Update Energy Meter
+        incoming().diff(existing()).affectedKeys().hasOnly(['currentEnergy']) ||
+        // Action: Complete Onboarding
+        incoming().diff(existing()).affectedKeys().hasOnly(['onboardingComplete', 'displayName', 'email'])
+      );
+
+      function isValidUser(data) {
+        return data.uid == request.auth.uid &&
+               data.currentEnergy in ['Low', 'Medium', 'High'] &&
+               data.keys().hasAll(['uid', 'currentEnergy']) &&
+               (data.displayName == null || (data.displayName is string && data.displayName.size() <= 100)) &&
+               (data.email == null || (data.email is string && data.email.size() <= 255));
+      }
+
+      // --- TASK RULES ---
+      match /tasks/{taskId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidTask(incoming());
+        allow update: if isOwner(userId) && isValidTask(incoming()) && (
+          // Action: Toggle Status
+          incoming().diff(existing()).affectedKeys().hasOnly(['status']) ||
+          // Action: Reschedule/Pivot
+          incoming().diff(existing()).affectedKeys().hasOnly(['scheduledAt', 'energyLevel']) ||
+          // Action: Edit Content
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'durationMinutes', 'vibe', 'autoDraft'])
+        );
+        allow delete: if isOwner(userId);
+
+        function isValidTask(data) {
+          return data.userId == request.auth.uid &&
+                 data.title is string && data.title.size() <= 200 &&
+                 data.energyLevel in ['Low', 'Medium', 'High'] &&
+                 data.status in ['todo', 'done'] &&
+                 (data.description == null || (data.description is string && data.description.size() <= 1000)) &&
+                 data.keys().hasAll(['userId', 'title', 'energyLevel', 'status']);
+        }
+      }
+
+      // --- NARRATIVE RULES ---
+      match /narratives/{narrativeId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidNarrative(incoming());
+        allow update: if false;
+        allow delete: if isOwner(userId);
+
+        function isValidNarrative(data) {
+          return data.userId == request.auth.uid &&
+                 data.content is string && data.content.size() <= 10000 &&
+                 data.keys().hasAll(['userId', 'content', 'weekStartDate']);
+        }
+      }
+    }
+  }
+}
